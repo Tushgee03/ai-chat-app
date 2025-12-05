@@ -2,16 +2,23 @@ import { Prisma } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 import { Chat, GoogleGenAI } from "@google/genai";
+import { auth } from "@/lib/auth";
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
 const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
 
 export const GET = async (req: NextRequest, { params }: { params: Promise<{ characterId: string }> }) => {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { characterId } = await params;
 
   const chats = await prisma.message.findMany({
     where: {
       characterId,
+      userId: session.user.id,
     },
     orderBy: {
       createdAt: "asc",
@@ -22,8 +29,13 @@ export const GET = async (req: NextRequest, { params }: { params: Promise<{ char
 };
 
 export const POST = async (req: NextRequest, { params }: { params: Promise<{ characterId: string }> }) => {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { characterId } = await params;
-  const { content }: Prisma.MessageCreateInput = await req.json();
+  const { content } = await req.json();
 
   const character = await prisma.character.findUnique({ where: { id: characterId } });
 
@@ -34,6 +46,7 @@ export const POST = async (req: NextRequest, { params }: { params: Promise<{ cha
   const messages = await prisma.message.findMany({
     where: {
       characterId,
+      userId: session.user.id,
     },
     orderBy: {
       createdAt: "asc",
@@ -70,17 +83,24 @@ export const POST = async (req: NextRequest, { params }: { params: Promise<{ cha
   const chatResponse = await chat.sendMessage({
     message: content,
   });
+
   await prisma.message.create({
     data: {
       character: {
         connect: {
           id: characterId,
+        },
+      },
+      user: {
+        connect: {
+          id: session.user.id,
         },
       },
       content,
       role: "user",
     },
   });
+
   await prisma.message.create({
     data: {
       character: {
@@ -88,9 +108,33 @@ export const POST = async (req: NextRequest, { params }: { params: Promise<{ cha
           id: characterId,
         },
       },
+      user: {
+        connect: {
+          id: session.user.id,
+        },
+      },
       content: chatResponse.text!,
       role: "model",
     },
   });
+
   return NextResponse.json({ message: chatResponse.text! });
+};
+
+export const DELETE = async (req: NextRequest, { params }: { params: Promise<{ characterId: string }> }) => {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { characterId } = await params;
+
+  await prisma.message.deleteMany({
+    where: {
+      characterId,
+      userId: session.user.id,
+    },
+  });
+
+  return NextResponse.json({ message: "Chat history deleted" });
 };

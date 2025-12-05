@@ -13,6 +13,16 @@ datasource db {
   provider = "postgresql"
 }
 
+model User {
+  id        String   @id @default(nanoid())
+  email     String   @unique
+  password  String
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  messages  Message[]
+}
+
 model Character {
   id           String    @id @default(nanoid())
   name         String
@@ -29,5 +39,7 @@ model Message {
   role        String // 'model' , 'user'
   character   Character @relation(fields: [characterId], references: [id])
   characterId String
+  user        User      @relation(fields: [userId], references: [id])
+  userId      String
   createdAt   DateTime  @default(now())
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { signIn } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
@@ -14,14 +14,14 @@ export default function SignIn() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const message = searchParams.get('message')
+  // const searchParams ()
+  // const message = searchParams.get('message')
 
-  useEffect(() => {
-    if (message) {
-      // You could show a success message here
-    }
-  }, [message])
+  // useEffect(() => {
+  //   if (message) {
+  //     // You could show a success message here
+  //   }
+  // }, [message])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -53,9 +53,9 @@ export default function SignIn() {
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-white mb-2">Sign In</h1>
           <p className="text-blue-200">Welcome back to AI Chat</p>
-          {message && (
+          {/* {message && (
             <p className="text-green-400 text-sm mt-2">{message}</p>
-          )}
+          )} */}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
